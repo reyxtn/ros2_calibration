@@ -1,1 +1,6 @@
 *.md
+bags/
+build/
+install/
+log/
+bag_results/
