@@ -1,0 +1,210 @@
+# go2_calib parameters. Lengths are in meters, angles in degrees, periods in seconds.
+# Priors are starting guesses, taken from bags/walk_calib_20261202_1833.
+
+imu_calib:
+  ros__parameters:
+    imu_topic: /utlidar/imu
+    odom_topic: /utlidar/robot_odom
+    output_topic: /utlidar/imu_corrected
+    stationary_topic: /go2_calib/stationary
+    parent_frame: base_link
+    child_frame: utlidar_imu
+    publish_tf: true
+    stationary.window_size: 250        # samples, about 1 s at 250 Hz
+    stationary.gyro_max: 0.05          # rad/s
+    stationary.accel_norm_tol: 1.0     # m/s^2; loose because this accelerometer reads 9.8 to 10.5 at rest
+    stationary.accel_std_max: 0.3      # m/s^2
+    require_standing: true             # the still flag also needs the odom body height to say standing
+    standing.min_height: 0.25          # m; lying down is about 0.05
+    standing.max_height: 0.40          # m; standing is about 0.32
+    standing.timeout: 1.0              # s
+    gyro.min_rate: 0.1                 # rad/s; slower body turns are skipped
+    gyro.min_second_axis_rate: 0.05    # rad/s; walking sway, so the rotation is fixed in all three axes
+    gyro.min_samples: 1000             # odometry messages, about 7 s of turning
+    gyro.update_every: 150             # odometry messages between updates, about 1 s
+    filter.alpha: 0.2
+    filter.init_samples: 3
+    filter.max_init_rotation_deg: 30.0
+    filter.max_init_translation: 0.01
+    filter.max_step_rotation_deg: 1.0
+    filter.max_step_translation: 0.01
+    filter.reinit_after: 10
+    prior_x: 0.226                     # position is not observable here; it is the L1 position
+    prior_y: 0.001
+    prior_z: 0.054
+    prior_roll_deg: -167.6
+    prior_pitch_deg: -7.6
+    prior_yaw_deg: -58.2
+
+floor_calib:
+  ros__parameters:
+    cloud_topic: /lidar_points
+    stationary_topic: /go2_calib/stationary
+    require_stationary: true
+    stationary_timeout: 2.0
+    parent_frame: base_link
+    child_frame: hesai_lidar
+    planar_topic: /go2_calib/hesai_planar  # x, y and yaw from motion_calib; empty uses the prior
+    publish_tf: true
+    base_height: 0.322                 # base_link above the floor while standing; odom z reads 0.32
+    floor_band: 0.2
+    scans_per_update: 3
+    update_period: 1.0
+    cloud.min_range: 0.5
+    cloud.max_range: 10.0
+    cloud.voxel_size: 0.05
+    plane.distance_threshold: 0.03
+    plane.max_tilt_deg: 20.0
+    plane.max_iterations: 300
+    plane.min_inliers: 200
+    filter.alpha: 0.2
+    filter.init_samples: 3
+    filter.max_init_rotation_deg: 30.0
+    filter.max_init_translation: 0.3
+    filter.max_step_rotation_deg: 1.0
+    filter.max_step_translation: 0.02
+    filter.reinit_after: 10
+    prior_x: 0.162
+    prior_y: -0.009
+    prior_z: 0.172
+    prior_roll_deg: 0.0
+    prior_pitch_deg: 0.0
+    prior_yaw_deg: 90.1
+
+motion_calib:
+  ros__parameters:
+    cloud_topic: /lidar_points
+    odom_topic: /utlidar/robot_odom
+    output_topic: /go2_calib/hesai_planar
+    parent_frame: base_link
+    child_frame: hesai_lidar
+    pair_interval: 0.5                 # s between the two scans of one step
+    max_odom_gap: 0.05                 # s, largest gap between a scan and its odometry
+    min_inlier_ratio: 0.35             # scans 0.5 s apart while walking overlap 35 to 70 %
+    straight_max_turn_deg: 4.0
+    straight_min_distance: 0.25        # m
+    turn_min_deg: 8.0
+    min_straight: 20
+    min_turns: 20
+    max_samples: 600
+    cloud.min_range: 0.8
+    cloud.max_range: 20.0
+    cloud.voxel_size: 0.1
+    registration.correspondence_distances: [1.0, 0.5, 0.2]
+    registration.max_iterations: 30
+    registration.inlier_distance: 0.1
+    prior_x: 0.162                     # start guess, same as floor_calib
+    prior_y: -0.009
+    prior_z: 0.172
+    prior_roll_deg: 0.0
+    prior_pitch_deg: 0.0
+    prior_yaw_deg: 90.1
+
+depth_to_cloud:
+  ros__parameters:
+    depth_topic: /camera/depth/image_rect_raw
+    info_topic: /camera/depth/camera_info
+    output_topic: /go2_calib/depth_points
+    depth_scale: 0.001                 # meters per 16-bit depth unit
+    max_rate_hz: 2.0
+    min_depth: 0.3
+    max_depth: 4.0
+    stride: 2
+
+l1_calib:
+  ros__parameters:
+    source_topic: /utlidar/cloud
+    target_topic: /lidar_points
+    stationary_topic: /go2_calib/stationary
+    require_stationary: true
+    stationary_timeout: 2.0
+    parent_frame: hesai_lidar
+    child_frame: utlidar_lidar
+    tf_child_frame: ""
+    publish_tf: true
+    source_scans: 15
+    target_scans: 3
+    min_inlier_ratio: 0.15             # low on purpose: the L1 sees near floor the XT16 cannot
+    max_rmse: 0.08
+    update_period: 2.0
+    source.min_range: 0.4
+    source.max_range: 8.0
+    source.voxel_size: 0.08
+    target.min_range: 0.5
+    target.max_range: 10.0
+    target.voxel_size: 0.08
+    registration.correspondence_distances: [1.0, 0.5, 0.2, 0.1]
+    registration.max_iterations: 40
+    registration.inlier_distance: 0.1
+    registration.yaw_search_step_deg: 30.0
+    registration.search_voxel_size: 0.2
+    registration.max_search_offset: 0.5
+    search_heading: false              # the priors are measured; a search only finds look-alike matches
+    planar: true                       # roll, pitch and height from the floors; x, y and yaw from registration
+    level_start: true
+    level.min_depth: 0.1
+    level.distance_threshold: 0.03
+    level.max_tilt_deg: 30.0
+    level.min_inliers: 200
+    filter.alpha: 0.2
+    filter.init_samples: 3
+    filter.max_init_rotation_deg: 10.0
+    filter.max_init_translation: 0.1
+    filter.max_step_rotation_deg: 2.0
+    filter.max_step_translation: 0.05
+    filter.reinit_after: 10
+    prior_x: 0.009
+    prior_y: -0.064
+    prior_z: -0.118
+    prior_roll_deg: -167.4
+    prior_pitch_deg: -7.2
+    prior_yaw_deg: -151.4
+
+depth_calib:
+  ros__parameters:
+    source_topic: /go2_calib/depth_points
+    target_topic: /lidar_points
+    stationary_topic: /go2_calib/stationary
+    require_stationary: true
+    stationary_timeout: 2.0
+    parent_frame: hesai_lidar
+    child_frame: camera_depth_optical_frame
+    tf_child_frame: camera_link        # set by the launch file
+    publish_tf: true
+    source_scans: 2
+    target_scans: 3
+    min_inlier_ratio: 0.3
+    max_rmse: 0.08
+    update_period: 2.0
+    source.min_range: 0.3
+    source.max_range: 4.0
+    source.voxel_size: 0.08
+    target.min_range: 0.5
+    target.max_range: 10.0
+    target.voxel_size: 0.08
+    registration.correspondence_distances: [1.0, 0.5, 0.2, 0.1]
+    registration.max_iterations: 40
+    registration.inlier_distance: 0.1
+    registration.yaw_search_step_deg: 30.0
+    registration.search_voxel_size: 0.2
+    registration.max_search_offset: 0.5
+    search_heading: false              # the priors are measured; a search only finds look-alike matches
+    planar: false
+    level_start: true
+    level.min_depth: 0.1
+    level.distance_threshold: 0.03
+    level.max_tilt_deg: 30.0
+    level.min_inliers: 200
+    filter.alpha: 0.2
+    filter.init_samples: 3
+    filter.max_init_rotation_deg: 10.0
+    filter.max_init_translation: 0.1
+    filter.max_step_rotation_deg: 2.0
+    filter.max_step_translation: 0.05
+    filter.reinit_after: 10
+    prior_x: 0.015
+    prior_y: -0.214
+    prior_z: -0.098
+    prior_roll_deg: -92.2              # optical frame: z forward, x right, y down
+    prior_pitch_deg: 0.4
+    prior_yaw_deg: 179.4
